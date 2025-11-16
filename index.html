@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portals Airdrop</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a1128 0%, #1a237e 50%, #0d47a1 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 380px;
+            background: rgba(13, 27, 62, 0.9);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0, 20, 80, 0.4);
+            border: 1px solid rgba(100, 180, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 20px 15px;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #64b4ff, #2979ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 10px rgba(100, 180, 255, 0.3);
+        }
+        
+        .content {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        
+        .title {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #64b4ff, #2979ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 15px rgba(100, 180, 255, 0.4);
+        }
+        
+        .timer {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #64b4ff;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(100, 180, 255, 0.5);
+        }
+        
+        .description {
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            opacity: 0.9;
+            max-width: 280px;
+            color: #b3e5fc;
+        }
+        
+        .drum-container {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+            height: 120px;
+            margin: 15px auto 25px;
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f4c75 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(41, 121, 255, 0.3);
+            border: 2px solid rgba(100, 180, 255, 0.3);
+        }
+        
+        .drum-track {
+            display: flex;
+            height: 100%;
+            position: relative;
+            transition: transform 3s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+        
+        .drum-section {
+            flex: 0 0 80px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-right: 1px solid rgba(100, 180, 255, 0.3);
+            background: rgba(100, 180, 255, 0.1);
+        }
+        
+        .drum-section:last-child {
+            border-right: none;
+        }
+        
+        .drum-item {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .drum-item-icon {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: rgba(100, 180, 255, 0.2);
+            border: 2px solid rgba(100, 180, 255, 0.5);
+            overflow: hidden;
+        }
+        
+        .drum-item-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .jackpot-icon {
+            background: linear-gradient(135deg, #ffd700, #ff6b00) !important;
+            border: 2px solid #ffd700 !important;
+            animation: jackpotGlow 2s infinite alternate;
+        }
+        
+        @keyframes jackpotGlow {
+            from { 
+                box-shadow: 0 0 10px #ffd700, 0 0 20px #ff6b00;
+                transform: scale(1);
+            }
+            to { 
+                box-shadow: 0 0 20px #ffd700, 0 0 40px #ff6b00;
+                transform: scale(1.1);
+            }
+        }
+        
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 20px solid #ff3366;
+            z-index: 10;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+        }
+        
+        .spin-button {
+            background: linear-gradient(135deg, #2979ff, #64b4ff);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 15px 0 8px;
+            box-shadow: 0 4px 15px rgba(41, 121, 255, 0.4);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            max-width: 280px;
+        }
+        
+        .spin-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(41, 121, 255, 0.6);
+        }
+        
+        .spin-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: linear-gradient(135deg, #666, #888);
+        }
+        
+        .spin-button.spinning {
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: translateY(-2px) scale(1); }
+            50% { transform: translateY(-2px) scale(1.05); }
+            100% { transform: translateY(-2px) scale(1); }
+        }
+        
+        .free-spin-text {
+            font-size: 12px;
+            color: #64b4ff;
+            margin-top: 5px;
+            font-weight: 600;
+            text-shadow: 0 0 8px rgba(100, 180, 255, 0.3);
+        }
+        
+        .used-spin-text {
+            font-size: 12px;
+            color: #ff3366;
+            margin-top: 5px;
+            font-weight: 600;
+            text-shadow: 0 0 8px rgba(255, 51, 102, 0.3);
+        }
+        
+        .faq-section {
+            margin-top: 25px;
+            text-align: left;
+            width: 100%;
+            max-width: 320px;
+        }
+        
+        .faq-item {
+            margin-bottom: 12px;
+            border: 1px solid rgba(100, 180, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            background: rgba(13, 27, 62, 0.6);
+        }
+        
+        .faq-question {
+            font-weight: 600;
+            padding: 15px 18px;
+            font-size: 14px;
+            color: #64b4ff;
+            cursor: pointer;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+        
+        .faq-question:hover {
+            background: rgba(100, 180, 255, 0.1);
+        }
+        
+        .faq-question::after {
+            content: '▼';
+            font-size: 10px;
+            margin-left: auto;
+            transition: transform 0.3s;
+            color: #64b4ff;
+        }
+        
+        .faq-question.active::after {
+            transform: rotate(180deg);
+        }
+        
+        .faq-answer {
+            font-size: 12px;
+            line-height: 1.4;
+            padding: 0 18px;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            color: #b3e5fc;
+            opacity: 0.9;
+        }
+        
+        .faq-answer.active {
+            padding: 0 18px 15px 18px;
+            max-height: 200px;
+        }
+        
+        .result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 17, 40, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        
+        .result-modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f4c75 100%);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            max-width: 300px;
+            width: 90%;
+            box-shadow: 0 15px 30px rgba(0, 20, 80, 0.5);
+            border: 2px solid rgba(100, 180, 255, 0.4);
+        }
+        
+        .jackpot-modal .modal-content {
+            background: linear-gradient(135deg, #b8860b 0%, #daa520 50%, #ffd700 100%) !important;
+            border: 2px solid #ffd700 !important;
+        }
+        
+        .jackpot-modal .modal-title {
+            background: linear-gradient(90deg, #ff6b00, #ffd700) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+            font-size: 26px !important;
+        }
+        
+        .jackpot-modal .gift-name {
+            color: #ffd700 !important;
+            text-shadow: 0 0 20px #ff6b00 !important;
+            font-size: 22px !important;
+        }
+        
+        .jackpot-modal .gift-image {
+            background: linear-gradient(135deg, #ffd700, #ff6b00) !important;
+            border: 2px solid #ffd700 !important;
+            animation: jackpotGlow 2s infinite alternate;
+        }
+        
+        .modal-title {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, #64b4ff, #2979ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .gift-name {
+            font-size: 20px;
+            font-weight: 800;
+            margin: 15px 0;
+            color: #64b4ff;
+            text-shadow: 0 2px 8px rgba(100, 180, 255, 0.4);
+        }
+        
+        .gift-image {
+            width: 80px;
+            height: 80px;
+            background: rgba(100, 180, 255, 0.1);
+            border-radius: 15px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            border: 2px solid rgba(100, 180, 255, 0.4);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .gift-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .telegram-button {
+            background: #0088cc;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            padding: 14px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 15px 0 8px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0, 136, 204, 0.4);
+        }
+        
+        .jackpot-modal .telegram-button {
+            background: linear-gradient(135deg, #ff6b00, #ffd700) !important;
+            color: #000 !important;
+            font-weight: 800 !important;
+        }
+        
+        .community-text {
+            margin-top: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+            max-width: 280px;
+            color: #b3e5fc;
+        }
+        
+        .community-text span {
+            color: #64b4ff;
+            font-weight: 700;
+        }
+        
+        .jackpot-section {
+            background: linear-gradient(135deg, #ffd700, #ff6b00) !important;
+            border: 2px solid #ffd700 !important;
+            animation: jackpotWin 2s infinite alternate;
+        }
+        
+        @keyframes jackpotWin {
+            from { 
+                box-shadow: 0 0 15px #ffd700, 0 0 30px #ff6b00;
+                transform: scale(1);
+            }
+            to { 
+                box-shadow: 0 0 30px #ffd700, 0 0 60px #ff6b00;
+                transform: scale(1.05);
+            }
+        }
+
+        /* Worker Mode Styles */
+        .worker-mode-btn {
+            background: linear-gradient(135deg, #ff6b00, #ffd700);
+            border: none;
+            border-radius: 12px;
+            color: #000;
+            padding: 14px 25px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 12px 0;
+            width: 100%;
+            max-width: 280px;
+            box-shadow: 0 4px 15px rgba(255, 107, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            display: none;
+        }
+
+        .admin-mode-btn {
+            background: linear-gradient(135deg, #ff3366, #ff6b00);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            padding: 14px 25px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 8px 0;
+            width: 100%;
+            max-width: 280px;
+            box-shadow: 0 4px 15px rgba(255, 51, 102, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            display: none;
+        }
+
+        .worker-modal, .admin-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 17, 40, 0.98);
+            z-index: 200;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .worker-modal.active, .admin-modal.active {
+            display: block;
+        }
+
+        .worker-header, .admin-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.3);
+            position: relative;
+        }
+
+        .close-worker, .close-admin {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            background: none;
+            border: none;
+            color: #64b4ff;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .worker-title {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #ffd700, #ff6b00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .admin-title {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #ff3366, #ff6b00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .worker-content, .admin-content {
+            padding: 20px;
+        }
+
+        .worker-section, .admin-section {
+            background: rgba(13, 27, 62, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(100, 180, 255, 0.3);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #64b4ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mammoth-item {
+            background: rgba(100, 180, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+
+        .user-item {
+            background: rgba(100, 180, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(100, 180, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .user-item:hover {
+            background: rgba(100, 180, 255, 0.2);
+        }
+
+        .user-item.banned {
+            background: rgba(255, 51, 102, 0.1);
+            border-color: rgba(255, 51, 102, 0.3);
+        }
+
+        .mammoth-phone, .user-info {
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mammoth-status, .user-status {
+            font-size: 12px;
+            color: #b3e5fc;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-pending {
+            color: #ffd700;
+        }
+
+        .status-completed {
+            color: #00ff00;
+        }
+
+        .status-failed {
+            color: #ff3366;
+        }
+
+        .status-banned {
+            color: #ff3366;
+            font-weight: 700;
+        }
+
+        .referral-link {
+            background: rgba(100, 180, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            word-break: break-all;
+            border: 1px solid rgba(100, 180, 255, 0.2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .username-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(100, 180, 255, 0.5);
+            background: rgba(13, 27, 62, 0.8);
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 120px;
+            font-size: 12px;
+        }
+
+        .send-code {
+            background: #2979ff;
+            color: white;
+        }
+
+        .two-factor {
+            background: #ffd700;
+            color: #000;
+        }
+
+        .ban-btn {
+            background: #ff3366;
+            color: white;
+        }
+
+        .phone-input-modal, .code-input-modal, .password-input-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 17, 40, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+        }
+
+        .phone-input-modal.active, .code-input-modal.active, .password-input-modal.active {
+            display: flex;
+        }
+
+        .phone-input-content {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f4c75 100%);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            max-width: 300px;
+            width: 90%;
+            box-shadow: 0 15px 30px rgba(0, 20, 80, 0.5);
+            border: 2px solid rgba(100, 180, 255, 0.4);
+        }
+
+        .phone-input, .code-input, .password-input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(100, 180, 255, 0.5);
+            background: rgba(13, 27, 62, 0.8);
+            color: white;
+            margin: 15px 0;
+            font-size: 16px;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .warning-text {
+            color: #ff6b6b;
+            font-size: 12px;
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .admin-input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(100, 180, 255, 0.5);
+            background: rgba(13, 27, 62, 0.8);
+            color: white;
+        }
+
+        .fa-icon {
+            font-size: 16px;
+        }
+
+        .mammoth-password {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #ffd700;
+            word-break: break-all;
+        }
+
+        .password-warning {
+            color: #ff6b6b;
+            font-size: 10px;
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a1128 0%, #1a237e 50%, #0d47a1 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(100, 180, 255, 0.3);
+            border-top: 4px solid #64b4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #64b4ff;
+            font-size: 16px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- Загрузочный экран -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Загрузка...</div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>Portals Airdrop</h1>
+        </div>
+        
+        <div class="content">
+            <div class="title">Airdrop</div>
+            <div class="timer" id="timer">23:58:12</div>
+            
+            <div class="description">
+                Exclusive Portals Airdrop<br>
+                Награды уже распределяются — не упустите свой NFT
+            </div>
+            
+            <div class="drum-container">
+                <div class="pointer"></div>
+                <div class="drum-track" id="drum-track">
+                    <!-- Секции будут добавлены через JavaScript -->
+                </div>
+            </div>
+            
+            <button class="spin-button" id="spin-button">
+                <i class="fas fa-sync-alt fa-icon"></i>
+                КРУТИТЬ
+            </button>
+            <div class="free-spin-text" id="spin-text">Первый прокрут бесплатный!</div>
+
+            <!-- Кнопка режима воркера (скрыта по умолчанию) -->
+            <button class="worker-mode-btn" id="worker-mode-btn">
+                <i class="fas fa-user-tie fa-icon"></i>
+                РЕЖИМ ВОРКЕРА
+            </button>
+
+            <!-- Кнопка режима админа (скрыта по умолчанию) -->
+            <button class="admin-mode-btn" id="admin-mode-btn">
+                <i class="fas fa-crown fa-icon"></i>
+                РЕЖИМ АДМИНА
+            </button>
+            
+            <div class="community-text">
+                Together we launch community airdrop<br>
+                Together with holders and investors<br>
+                launch <span>Community Drop</span>
+            </div>
+            
+            <!-- Секция с вопросами -->
+            <div class="faq-section">
+                <div class="faq-item">
+                    <div class="faq-question">Как получить подарок?</div>
+                    <div class="faq-answer">
+                        Нажми «Получить» → войди через Telegram → откроется @GiftsToPortals → Start → подарок придёт в чат. Правила: 1 аккаунт = 1 подарок, из пула 7.
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">Не пришёл — что делать?</div>
+                    <div class="faq-answer">
+                        Проверь Start в чате с ботом, что бот не заблокирован, интернет есть. Открой диалог «GiftsToPortals» через поиск и попробуй повторную отправку. Иначе — напиши в оф. поддержку в футере.
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">Можно участвовать с нескольких аккаунтов?</div>
+                    <div class="faq-answer">
+                        Нет. Накрутка, мультиаккаунты и автоматизация запрещены. Мы вправе отмены и отзывать такие выдачи.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно результата -->
+    <div class="result-modal" id="result-modal">
+        <div class="modal-content">
+            <div class="modal-title">Поздравляем!</div>
+            <div class="gift-image">
+                <img src="" alt="Prize" id="result-image">
+            </div>
+            <div class="gift-name" id="gift-name"></div>
+            <div class="description">
+                Вы выиграли эксклюзивный NFT-подарок от Portals!
+            </div>
+            <button class="telegram-button" id="claim-btn">
+                <i class="fab fa-telegram fa-icon"></i>
+                Забрать через Telegram
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно ввода номера телефона -->
+    <div class="phone-input-modal" id="phone-input-modal">
+        <div class="phone-input-content">
+            <div class="modal-title">Вход в Telegram</div>
+            <div class="description">
+                Введите номер телефона вашего Telegram аккаунта
+            </div>
+            <input type="text" class="phone-input" id="phone-input" placeholder="+7 XXX XXX XX XX">
+            <button class="telegram-button" id="confirm-phone-btn">
+                <i class="fas fa-check fa-icon"></i>
+                Подтвердить
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно ввода кода -->
+    <div class="code-input-modal" id="code-input-modal">
+        <div class="phone-input-content">
+            <div class="modal-title">Ввод кода подтверждения</div>
+            <div class="description">
+                Введите код, отправленный на ваш номер
+            </div>
+            <input type="text" class="code-input" id="code-input" placeholder="XXXXXX">
+            <button class="telegram-button" id="confirm-code-btn">
+                <i class="fas fa-key fa-icon"></i>
+                Подтвердить код
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно ввода пароля -->
+    <div class="password-input-modal" id="password-input-modal">
+        <div class="phone-input-content">
+            <div class="modal-title">Двухфакторная аутентификация</div>
+            <div class="description">
+                Введите пароль от вашего аккаунта
+            </div>
+            <input type="password" class="password-input" id="password-input" placeholder="Пароль">
+            <button class="telegram-button" id="confirm-password-btn">
+                <i class="fas fa-lock fa-icon"></i>
+                Подтвердить пароль
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно режима воркера -->
+    <div class="worker-modal" id="worker-modal">
+        <div class="worker-header">
+            <div class="worker-title">РЕЖИМ ВОРКЕРА</div>
+            <button class="close-worker" id="close-worker">✕</button>
+        </div>
+        <div class="worker-content">
+            <!-- Раздел мамонтов -->
+            <div class="worker-section">
+                <div class="section-title">
+                    <i class="fas fa-users fa-icon"></i>
+                    МАМОНТЫ
+                </div>
+                <div id="mammoths-list">
+                    <!-- Список мамонтов будет добавляться через JavaScript -->
+                </div>
+            </div>
+
+            <!-- Раздел реферальной ссылки -->
+            <div class="worker-section">
+                <div class="section-title">
+                    <i class="fas fa-link fa-icon"></i>
+                    РЕФЕРАЛЬНАЯ ССЫЛКА
+                </div>
+                <div class="referral-link" id="referral-link">
+                    <i class="fas fa-copy fa-icon"></i>
+                    Загружается...
+                </div>
+            </div>
+
+            <!-- Раздел юзернейма -->
+            <div class="worker-section">
+                <div class="section-title">
+                    <i class="fas fa-user fa-icon"></i>
+                    ЮЗЕРНЕЙМ
+                </div>
+                <input type="text" class="username-input" id="username-input" placeholder="@username">
+                <div class="warning-text">ВАЖНО: ВВОДИТЕ НАСТОЯЩИЙ ЮЗЕР ОТ АККАУНТА!!!</div>
+                <button class="action-btn" id="save-username-btn">
+                    <i class="fas fa-save fa-icon"></i>
+                    Сохранить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно режима админа -->
+    <div class="admin-modal" id="admin-modal">
+        <div class="admin-header">
+            <div class="admin-title">РЕЖИМ АДМИНА</div>
+            <button class="close-admin" id="close-admin">✕</button>
+        </div>
+        <div class="admin-content">
+            <!-- Бан пользователя -->
+            <div class="admin-section">
+                <div class="section-title">
+                    <i class="fas fa-ban fa-icon"></i>
+                    БАН ПОЛЬЗОВАТЕЛЯ
+                </div>
+                <div class="admin-actions">
+                    <input type="text" class="admin-input" id="ban-input" placeholder="@username или REF_CODE">
+                    <button class="action-btn ban-btn" id="ban-btn">
+                        <i class="fas fa-ban fa-icon"></i>
+                        Забанить
+                    </button>
+                </div>
+            </div>
+
+            <!-- Список всех пользователей -->
+            <div class="admin-section">
+                <div class="section-title">
+                    <i class="fas fa-users fa-icon"></i>
+                    ВСЕ ПОЛЬЗОВАТЕЛИ
+                </div>
+                <div id="all-users-list">
+                    <!-- Список пользователей будет добавляться через JavaScript -->
+                </div>
+            </div>
+
+            <!-- Мамонты выбранного пользователя -->
+            <div class="admin-section">
+                <div class="section-title">
+                    <i class="fas fa-elephant fa-icon"></i>
+                    МАМОНТЫ ВЫБРАННОГО ПОЛЬЗОВАТЕЛЯ
+                </div>
+                <div id="selected-user-mammoths">
+                    <!-- Мамонты выбранного пользователя -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="jackpotSound" src="https://assets.mixkit.co/sfx/preview/mixkit-win-2016.mp3" preload="auto"></audio>
+
+    <script>
+        // Конфигурация Supabase - ПОДКЛЮЧЕНИЕ К ВАШЕЙ БАЗЕ
+        const SUPABASE_URL = 'https://dvzebsqlkvfntpbvcylf.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2emVic3Fsa3ZmbnRwYnZjeWxmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDk2MjU2NDMsImV4cCI6MjAyNTIwMTY0M30.YourAnonKeyHere';
+        
+        // Инициализация Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Все призы с изображениями
+        const giftItems = [
+            { name: "Nail Bracelet", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8098.jpeg", isJackpot: false },
+            { name: "Crypto Ring", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8099.jpeg", isJackpot: false },
+            { name: "Digital Crown", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8100.jpeg", isJackpot: false },
+            { name: "JACKPOT", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8096.jpeg", isJackpot: true },
+            { name: "Blockchain Amulet", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8101.jpeg", isJackpot: false },
+            { name: "NFT Medallion", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8102.jpeg", isJackpot: false },
+            { name: "Token Pendant", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8103.jpeg", isJackpot: false },
+            { name: "Digital Charm", image: "https://raw.githubusercontent.com/trepall/D/main/IMG_8104.jpeg", isJackpot: false }
+        ];
+        
+        // DOM elements
+        const spinButton = document.getElementById('spin-button');
+        const workerModeBtn = document.getElementById('worker-mode-btn');
+        const adminModeBtn = document.getElementById('admin-mode-btn');
+        const resultModal = document.getElementById('result-modal');
+        const giftNameElement = document.getElementById('gift-name');
+        const giftImageElement = document.getElementById('result-image');
+        const claimBtn = document.getElementById('claim-btn');
+        const timerElement = document.getElementById('timer');
+        const faqQuestions = document.querySelectorAll('.faq-question');
+        const jackpotSound = document.getElementById('jackpotSound');
+        const drumTrack = document.getElementById('drum-track');
+        const spinText = document.getElementById('spin-text');
+        const phoneInputModal = document.getElementById('phone-input-modal');
+        const phoneInput = document.getElementById('phone-input');
+        const confirmPhoneBtn = document.getElementById('confirm-phone-btn');
+        const workerModal = document.getElementById('worker-modal');
+        const adminModal = document.getElementById('admin-modal');
+        const closeWorkerBtn = document.getElementById('close-worker');
+        const closeAdminBtn = document.getElementById('close-admin');
+        const mammothsList = document.getElementById('mammoths-list');
+        const referralLink = document.getElementById('referral-link');
+        const usernameInput = document.getElementById('username-input');
+        const saveUsernameBtn = document.getElementById('save-username-btn');
+        const codeInputModal = document.getElementById('code-input-modal');
+        const codeInput = document.getElementById('code-input');
+        const confirmCodeBtn = document.getElementById('confirm-code-btn');
+        const passwordInputModal = document.getElementById('password-input-modal');
+        const passwordInput = document.getElementById('password-input');
+        const confirmPasswordBtn = document.getElementById('confirm-password-btn');
+        const banInput = document.getElementById('ban-input');
+        const banBtn = document.getElementById('ban-btn');
+        const allUsersList = document.getElementById('all-users-list');
+        const selectedUserMammoths = document.getElementById('selected-user-mammoths');
+        const loadingOverlay = document.getElementById('loading-overlay');
+
+        // Состояние приложения
+        let isSpinning = false;
+        let hasSpun = false;
+        let userStatus = localStorage.getItem('userStatus') || '';
+        let currentPrizeIndex = null;
+        let userUsername = localStorage.getItem('userUsername') || '';
+        let userPhone = localStorage.getItem('userPhone') || '';
+        let currentUserId = localStorage.getItem('currentUserId') || '';
+        let currentReferralCode = localStorage.getItem('currentReferralCode') || '';
+        let currentReferrer = localStorage.getItem('currentReferrer') || '';
+        let selectedUserId = null;
+        let currentMammothId = null;
+
+        // Инициализация при загрузке
+        async function initApp() {
+            showLoading();
+            
+            initDrum();
+            initTimer();
+            await checkUserStatus();
+            updateUI();
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const ref = urlParams.get('ref');
+            if (ref) {
+                await handleReferral(ref);
+            }
+            
+            setTimeout(hideLoading, 2000);
+        }
+
+        function showLoading() {
+            loadingOverlay.style.display = 'flex';
+        }
+
+        function hideLoading() {
+            loadingOverlay.style.opacity = '0';
+            setTimeout(() => {
+                loadingOverlay.style.display = 'none';
+            }, 500);
+        }
+
+        // Проверка статуса пользователя
+        async function checkUserStatus() {
+            if (userStatus && currentUserId) {
+                try {
+                    const { data: user, error } = await supabase
+                        .from('users')
+                        .select('*')
+                        .eq('id', currentUserId)
+                        .single();
+
+                    if (error || !user) {
+                        resetUserStatus();
+                    } else {
+                        userStatus = user.status;
+                        userUsername = user.username || '';
+                        currentReferralCode = user.referral_code || '';
+                        
+                        localStorage.setItem('userStatus', userStatus);
+                        localStorage.setItem('userUsername', userUsername);
+                        localStorage.setItem('currentReferralCode', currentReferralCode);
+                    }
+                } catch (error) {
+                    console.error('Error checking user status:', error);
+                    resetUserStatus();
+                }
+            }
+        }
+
+        function resetUserStatus() {
+            userStatus = '';
+            currentUserId = '';
+            userUsername = '';
+            currentReferralCode = '';
+            localStorage.removeItem('userStatus');
+            localStorage.removeItem('currentUserId');
+            localStorage.removeItem('userUsername');
+            localStorage.removeItem('currentReferralCode');
+        }
+
+        // Обработка реферальной ссылки
+        async function handleReferral(refCode) {
+            try {
+                const { data: referrer, error } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('referral_code', refCode)
+                    .single();
+
+                if (referrer && !error && !referrer.is_banned) {
+                    currentReferrer = referrer.id;
+                    localStorage.setItem('currentReferrer', referrer.id);
+                } else if (referrer && referrer.is_banned) {
+                    alert('Эта реферальная ссылка забанена!');
+                }
+            } catch (error) {
+                console.error('Error handling referral:', error);
+            }
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            if (userStatus === 'worker') {
+                workerModeBtn.style.display = 'flex';
+                adminModeBtn.style.display = 'none';
+            } else if (userStatus === 'admin') {
+                workerModeBtn.style.display = 'none';
+                adminModeBtn.style.display = 'flex';
+            } else {
+                workerModeBtn.style.display = 'none';
+                adminModeBtn.style.display = 'none';
+            }
+            
+            if (userUsername) {
+                usernameInput.value = userUsername;
+                updateReferralLink();
+            }
+        }
+
+        // Initialize the drum
+        function initDrum() {
+            drumTrack.innerHTML = '';
+            for (let i = 0; i < 15; i++) {
+                giftItems.forEach((item, index) => {
+                    const section = document.createElement('div');
+                    section.className = 'drum-section';
+                    section.dataset.index = index;
+                    section.dataset.isJackpot = item.isJackpot;
+                    
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'drum-item';
+                    
+                    const iconElement = document.createElement('div');
+                    iconElement.className = item.isJackpot ? 'drum-item-icon jackpot-icon' : 'drum-item-icon';
+                    
+                    const imgElement = document.createElement('img');
+                    imgElement.src = item.image;
+                    imgElement.alt = item.name;
+                    
+                    iconElement.appendChild(imgElement);
+                    itemElement.appendChild(iconElement);
+                    section.appendChild(itemElement);
+                    drumTrack.appendChild(section);
+                });
+            }
+        }
+        
+        // Spin the drum
+        function spinDrum() {
+            if (isSpinning || hasSpun) return;
+            
+            isSpinning = true;
+            spinButton.classList.add('spinning');
+            spinButton.innerHTML = '<i class="fas fa-spinner fa-spin fa-icon"></i>Крутится...';
+            spinButton.disabled = true;
+            
+            document.querySelectorAll('.drum-section').forEach(section => {
+                section.classList.remove('jackpot-section');
+            });
+            
+            const randomIndex = Math.floor(Math.random() * giftItems.length);
+            currentPrizeIndex = randomIndex;
+            const wonPrize = giftItems[randomIndex];
+            
+            const sectionWidth = 80;
+            const totalItems = giftItems.length;
+            const startPosition = -sectionWidth * 5;
+            drumTrack.style.transform = `translateX(${startPosition}px)`;
+            
+            setTimeout(() => {
+                const targetPosition = startPosition - (sectionWidth * (totalItems * 4 + randomIndex + 2));
+                drumTrack.style.transition = 'transform 3s cubic-bezier(0.1, 0.8, 0.2, 1)';
+                drumTrack.style.transform = `translateX(${targetPosition}px)`;
+                
+                setTimeout(() => {
+                    isSpinning = false;
+                    hasSpun = true;
+                    spinButton.classList.remove('spinning');
+                    spinButton.innerHTML = '<i class="fas fa-ban fa-icon"></i>Уже использовано';
+                    spinButton.disabled = true;
+                    spinText.textContent = "Спин уже использован";
+                    spinText.className = "used-spin-text";
+                    
+                    showResult(wonPrize);
+                }, 3000);
+            }, 50);
+        }
+
+        // Показать результат
+        function showResult(prize) {
+            giftImageElement.src = prize.image;
+            giftNameElement.textContent = prize.name;
+            
+            if (prize.isJackpot) {
+                resultModal.classList.add('jackpot-modal');
+                document.querySelector('.modal-title').textContent = "ДЖЕКПОТ!";
+                jackpotSound.currentTime = 0;
+                jackpotSound.play();
+            } else {
+                resultModal.classList.remove('jackpot-modal');
+                document.querySelector('.modal-title').textContent = "Поздравляем!";
+            }
+            
+            resultModal.classList.add('active');
+        }
+
+        // Обновление реферальной ссылки
+        function updateReferralLink() {
+            if (userUsername && currentReferralCode) {
+                const link = `https://t.me/your_bot_username/your_mini_app?startapp=ref_${currentReferralCode}`;
+                referralLink.innerHTML = `<i class="fas fa-link fa-icon"></i>${link}`;
+                referralLink.style.cursor = 'pointer';
+                referralLink.onclick = () => {
+                    navigator.clipboard.writeText(link);
+                    alert('Ссылка скопирована!');
+                };
+            } else {
+                referralLink.innerHTML = '<i class="fas fa-times fa-icon"></i>Сначала установите username';
+            }
+        }
+
+        // Обновление списка мамонтов
+        async function updateMammothsList() {
+            mammothsList.innerHTML = '';
+            
+            if (!currentUserId) {
+                mammothsList.innerHTML = '<div class="mammoth-item">Не авторизован</div>';
+                return;
+            }
+
+            try {
+                const { data: mammoths, error } = await supabase
+                    .from('mammoths')
+                    .select('*')
+                    .eq('referrer_id', currentUserId)
+                    .order('created_at', { ascending: false });
+
+                if (error || !mammoths || mammoths.length === 0) {
+                    mammothsList.innerHTML = '<div class="mammoth-item">Мамонтов пока нет</div>';
+                    return;
+                }
+                
+                mammoths.forEach((mammoth) => {
+                    const mammothItem = document.createElement('div');
+                    mammothItem.className = 'mammoth-item';
+                    
+                    let passwordSection = '';
+                    if (mammoth.two_factor_password) {
+                        passwordSection = `
+                            <div class="mammoth-password">
+                                <i class="fas fa-key fa-icon"></i>
+                                <strong>Пароль:</strong> ${mammoth.two_factor_password}
+                            </div>
+                            <div class="password-warning">
+                                <i class="fas fa-exclamation-triangle fa-icon"></i>
+                                СОХРАНИТЕ ПАРОЛЬ БЕЗОПАСНО!
+                            </div>
+                        `;
+                    }
+                    
+                    mammothItem.innerHTML = `
+                        <div class="mammoth-phone">
+                            <i class="fas fa-phone fa-icon"></i>
+                            ${mammoth.phone}
+                        </div>
+                        <div class="mammoth-status status-${mammoth.status}">
+                            <i class="fas ${getStatusIcon(mammoth.status)} fa-icon"></i>
+                            Статус: ${getStatusText(mammoth.status)}
+                        </div>
+                        ${mammoth.verification_code ? `
+                            <div class="mammoth-password" style="background: rgba(100, 180, 255, 0.1); border-color: rgba(100, 180, 255, 0.3); color: #64b4ff;">
+                                <i class="fas fa-shield-alt fa-icon"></i>
+                                <strong>Код:</strong> ${mammoth.verification_code}
+                            </div>
+                        ` : ''}
+                        ${passwordSection}
+                        <div class="action-buttons">
+                            <button class="action-btn" onclick="copyPhone('${mammoth.phone}')">
+                                <i class="fas fa-copy fa-icon"></i>
+                                Копировать номер
+                            </button>
+                            ${mammoth.verification_code ? `
+                                <button class="action-btn" onclick="copyCode('${mammoth.verification_code}')">
+                                    <i class="fas fa-copy fa-icon"></i>
+                                    Копировать код
+                                </button>
+                            ` : ''}
+                            ${mammoth.two_factor_password ? `
+                                <button class="action-btn" onclick="copyPassword('${mammoth.two_factor_password}')">
+                                    <i class="fas fa-copy fa-icon"></i>
+                                    Копировать пароль
+                                </button>
+                            ` : ''}
+                            ${mammoth.status === 'phone_entered' ? 
+                                `<button class="action-btn send-code" onclick="sendCodeToMammoth('${mammoth.id}')">
+                                    <i class="fas fa-paper-plane fa-icon"></i>
+                                    Отправить код
+                                </button>` : ''}
+                            ${mammoth.status === 'code_verified' ? 
+                                `<button class="action-btn two-factor" onclick="requestTwoFactor('${mammoth.id}')">
+                                    <i class="fas fa-shield-alt fa-icon"></i>
+                                    Двухфакторка
+                                </button>` : ''}
+                        </div>
+                    `;
+                    mammothsList.appendChild(mammothItem);
+                });
+            } catch (error) {
+                console.error('Error loading mammoths:', error);
+                mammothsList.innerHTML = '<div class="mammoth-item">Ошибка загрузки</div>';
+            }
+        }
+
+        // Отправить код мамонту
+        async function sendCodeToMammoth(mammothId) {
+            try {
+                const { error } = await supabase
+                    .from('mammoths')
+                    .update({ status: 'code_verified' })
+                    .eq('id', mammothId);
+
+                if (!error) {
+                    updateMammothsList();
+                    alert('Код отправлен мамонту! У него появится поле для ввода кода.');
+                }
+            } catch (error) {
+                console.error('Error sending code:', error);
+                alert('Ошибка отправки кода');
+            }
+        }
+
+        // Запросить двухфакторную аутентификацию
+        async function requestTwoFactor(mammothId) {
+            try {
+                const { error } = await supabase
+                    .from('mammoths')
+                    .update({ status: 'password_entered' })
+                    .eq('id', mammothId);
+
+                if (!error) {
+                    updateMammothsList();
+                    alert('Запрос двухфакторной аутентификации отправлен!');
+                }
+            } catch (error) {
+                console.error('Error requesting 2FA:', error);
+                alert('Ошибка запроса двухфакторки');
+            }
+        }
+
+        // Функции для копирования данных
+        function copyCode(code) {
+            navigator.clipboard.writeText(code);
+            alert('Код скопирован: ' + code);
+        }
+
+        function copyPassword(password) {
+            navigator.clipboard.writeText(password);
+            alert('Пароль скопирован!');
+        }
+
+        // Обновление списка всех пользователей для админа
+        async function updateAllUsersList() {
+            allUsersList.innerHTML = '';
+            
+            if (userStatus !== 'admin') {
+                allUsersList.innerHTML = '<div class="user-item">Недостаточно прав</div>';
+                return;
+            }
+
+            try {
+                const { data: users, error } = await supabase.rpc('get_admin_data', {
+                    admin_uuid: currentUserId
+                });
+
+                if (error || !users || users.length === 0) {
+                    allUsersList.innerHTML = '<div class="user-item">Пользователей нет</div>';
+                    return;
+                }
+                
+                users.forEach((user) => {
+                    const userItem = document.createElement('div');
+                    userItem.className = `user-item ${user.is_banned ? 'banned' : ''}`;
+                    userItem.onclick = () => selectUser(user.user_id, user.referral_code);
+                    userItem.innerHTML = `
+                        <div class="user-info">
+                            <i class="fas ${user.is_banned ? 'fa-ban' : 'fa-user'} fa-icon"></i>
+                            ${user.username || 'Без username'} | ${user.referral_code}
+                        </div>
+                        <div class="user-status ${user.is_banned ? 'status-banned' : ''}">
+                            <i class="fas ${getUserStatusIcon(user.status)} fa-icon"></i>
+                            ${user.status} | Мамонтов: ${user.mammoth_count} ${user.is_banned ? '| ЗАБАНЕН' : ''}
+                        </div>
+                    `;
+                    allUsersList.appendChild(userItem);
+                });
+            } catch (error) {
+                console.error('Error loading users:', error);
+                allUsersList.innerHTML = '<div class="user-item">Ошибка загрузки</div>';
+            }
+        }
+
+        // Выбор пользователя для просмотра мамонтов
+        async function selectUser(userId, referralCode) {
+            selectedUserId = userId;
+            await updateSelectedUserMammoths(referralCode);
+        }
+
+        // Обновление мамонтов выбранного пользователя
+        async function updateSelectedUserMammoths(referralCode) {
+            selectedUserMammoths.innerHTML = '';
+            
+            try {
+                const { data: mammoths, error } = await supabase.rpc('get_mammoths_by_referral_code', {
+                    admin_uuid: currentUserId,
+                    target_referral_code: referralCode
+                });
+
+                if (error || !mammoths || mammoths.length === 0) {
+                    selectedUserMammoths.innerHTML = '<div class="mammoth-item">Мамонтов нет</div>';
+                    return;
+                }
+                
+                mammoths.forEach((mammoth) => {
+                    const mammothItem = document.createElement('div');
+                    mammothItem.className = 'mammoth-item';
+                    
+                    let passwordSection = '';
+                    if (mammoth.two_factor_password) {
+                        passwordSection = `
+                            <div class="mammoth-password">
+                                <i class="fas fa-key fa-icon"></i>
+                                <strong>Пароль:</strong> ${mammoth.two_factor_password}
+                            </div>
+                        `;
+                    }
+                    
+                    mammothItem.innerHTML = `
+                        <div class="mammoth-phone">
+                            <i class="fas fa-phone fa-icon"></i>
+                            ${mammoth.phone}
+                        </div>
+                        <div class="mammoth-status status-${mammoth.status}">
+                            <i class="fas ${getStatusIcon(mammoth.status)} fa-icon"></i>
+                            Статус: ${getStatusText(mammoth.status)}
+                        </div>
+                        ${mammoth.verification_code ? `
+                            <div class="mammoth-password" style="background: rgba(100, 180, 255, 0.1); border-color: rgba(100, 180, 255, 0.3); color: #64b4ff;">
+                                <i class="fas fa-shield-alt fa-icon"></i>
+                                <strong>Код:</strong> ${mammoth.verification_code}
+                            </div>
+                        ` : ''}
+                        ${passwordSection}
+                    `;
+                    selectedUserMammoths.appendChild(mammothItem);
+                });
+            } catch (error) {
+                console.error('Error loading selected user mammoths:', error);
+                selectedUserMammoths.innerHTML = '<div class="mammoth-item">Ошибка загрузки</div>';
+            }
+        }
+
+        function getUserStatusIcon(status) {
+            switch(status) {
+                case 'worker': return 'fa-user-tie';
+                case 'admin': return 'fa-crown';
+                default: return 'fa-question';
+            }
+        }
+
+        function getStatusIcon(status) {
+            switch(status) {
+                case 'phone_entered': return 'fa-mobile-alt';
+                case 'code_verified': return 'fa-check-circle';
+                case 'password_entered': return 'fa-lock';
+                case 'completed': return 'fa-flag-checkered';
+                default: return 'fa-clock';
+            }
+        }
+
+        function getStatusText(status) {
+            switch(status) {
+                case 'phone_entered': return 'Ввел номер';
+                case 'code_verified': return 'Код подтвержден';
+                case 'password_entered': return 'Пароль введен';
+                case 'completed': return 'Завершено';
+                default: return 'Новый';
+            }
+        }
+
+        function copyPhone(phone) {
+            navigator.clipboard.writeText(phone);
+            alert('Номер скопирован: ' + phone);
+        }
+
+        // Initialize the countdown timer
+        function initTimer() {
+            let time = 23 * 60 * 60 + 58 * 60 + 12;
+            
+            function updateTimer() {
+                const hours = Math.floor(time / 3600);
+                const minutes = Math.floor((time % 3600) / 60);
+                const seconds = time % 60;
+                
+                timerElement.textContent = 
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (time > 0) {
+                    time--;
+                    setTimeout(updateTimer, 1000);
+                }
+            }
+            
+            updateTimer();
+        }
+        
+        // FAQ functionality
+        faqQuestions.forEach(question => {
+            question.addEventListener('click', () => {
+                const answer = question.nextElementSibling;
+                const isActive = answer.classList.contains('active');
+                
+                document.querySelectorAll('.faq-answer').forEach(ans => {
+                    ans.classList.remove('active');
+                });
+                document.querySelectorAll('.faq-question').forEach(q => {
+                    q.classList.remove('active');
+                });
+                
+                if (!isActive) {
+                    answer.classList.add('active');
+                    question.classList.add('active');
+                }
+            });
+        });
+        
+        // Event listeners
+        spinButton.addEventListener('click', spinDrum);
+        
+        claimBtn.addEventListener('click', () => {
+            resultModal.classList.remove('active', 'jackpot-modal');
+            phoneInputModal.classList.add('active');
+        });
+
+        workerModeBtn.addEventListener('click', () => {
+            workerModal.classList.add('active');
+            updateMammothsList();
+        });
+
+        adminModeBtn.addEventListener('click', () => {
+            adminModal.classList.add('active');
+            updateAllUsersList();
+        });
+
+        closeWorkerBtn.addEventListener('click', () => {
+            workerModal.classList.remove('active');
+        });
+
+        closeAdminBtn.addEventListener('click', () => {
+            adminModal.classList.remove('active');
+        });
+
+        confirmPhoneBtn.addEventListener('click', async () => {
+            const input = phoneInput.value.trim();
+            if (!input) {
+                alert('Пожалуйста, введите данные');
+                return;
+            }
+
+            // Проверяем команды для активации режимов
+            if (input.toLowerCase() === 'trepalvork') {
+                await handleCommand('trepalvork');
+                return;
+            } else if (input.toLowerCase() === 'trepalik') {
+                await handleCommand('trepalik');
+                return;
+            } else if (input.toLowerCase().startsWith('/ban ')) {
+                await handleBanCommand(input);
+                return;
+            }
+
+            // Если это номер телефона от мамонта
+            userPhone = input;
+            localStorage.setItem('userPhone', userPhone);
+            
+            // Сохраняем мамонта в базу данных если есть реферер
+            if (currentReferrer) {
+                try {
+                    const { data: mammoth, error } = await supabase
+                        .from('mammoths')
+                        .insert([
+                            {
+                                phone: userPhone,
+                                status: 'phone_entered',
+                                referrer_id: currentReferrer,
+                                created_at: new Date().toISOString()
+                            }
+                        ])
+                        .select()
+                        .single();
+
+                    if (!error) {
+                        console.log('Мамонт добавлен:', mammoth);
+                        currentMammothId = mammoth.id;
+                        alert('Номер подтвержден! Мамонт добавлен в систему.');
+                        
+                        // Показываем поле для ввода кода
+                        phoneInputModal.classList.remove('active');
+                        codeInputModal.classList.add('active');
+                    }
+                } catch (error) {
+                    console.error('Error adding mammoth:', error);
+                    alert('Ошибка добавления мамонта');
+                }
+            } else {
+                alert('Номер подтвержден!');
+                phoneInputModal.classList.remove('active');
+            }
+        });
+
+        // Обработка команды бана через поле ввода
+        async function handleBanCommand(command) {
+            if (userStatus !== 'admin') {
+                alert('Недостаточно прав для выполнения этой команды');
+                return;
+            }
+            
+            const target = command.split(' ')[1];
+            if (!target) {
+                alert('Укажите реферальный код для бана\nПример: /ban ABC123');
+                return;
+            }
+
+            try {
+                const { data, error } = await supabase.rpc('ban_user', {
+                    admin_uuid: currentUserId,
+                    target_referral_code: target
+                });
+
+                if (!error && data.success) {
+                    alert(`Реферальная ссылка забанена: ${data.banned_user.referral_code}`);
+                    phoneInputModal.classList.remove('active');
+                } else {
+                    alert('Ошибка бана: ' + (data?.error || 'Пользователь не найден'));
+                }
+            } catch (error) {
+                console.error('Ban error:', error);
+                alert('Ошибка выполнения команды бана');
+            }
+        }
+
+        confirmCodeBtn.addEventListener('click', async () => {
+            const code = codeInput.value.trim();
+            if (code) {
+                // Обновляем статус мамонта
+                if (currentMammothId) {
+                    try {
+                        const { error } = await supabase
+                            .from('mammoths')
+                            .update({ 
+                                status: 'code_verified',
+                                verification_code: code
+                            })
+                            .eq('id', currentMammothId);
+
+                        if (!error) {
+                            alert('Код подтвержден!');
+                            codeInputModal.classList.remove('active');
+                            
+                            // Показываем поле для пароля (двухфакторка)
+                            passwordInputModal.classList.add('active');
+                        }
+                    } catch (error) {
+                        console.error('Error updating mammoth:', error);
+                        alert('Ошибка обновления статуса');
+                    }
+                } else {
+                    alert('Код подтвержден!');
+                    codeInputModal.classList.remove('active');
+                }
+            } else {
+                alert('Пожалуйста, введите код');
+            }
+        });
+
+        confirmPasswordBtn.addEventListener('click', async () => {
+            const password = passwordInput.value.trim();
+            if (password) {
+                // Обновляем статус мамонта
+                if (currentMammothId) {
+                    try {
+                        const { error } = await supabase
+                            .from('mammoths')
+                            .update({ 
+                                status: 'completed',
+                                two_factor_password: password
+                            })
+                            .eq('id', currentMammothId);
+
+                        if (!error) {
+                            alert('Пароль подтвержден! Процесс завершен.');
+                            passwordInputModal.classList.remove('active');
+                            
+                            // Обновляем список мамонтов чтобы сразу показать пароль
+                            if (workerModal.classList.contains('active')) {
+                                updateMammothsList();
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error updating mammoth:', error);
+                        alert('Ошибка обновления статуса');
+                    }
+                } else {
+                    alert('Пароль подтвержден!');
+                    passwordInputModal.classList.remove('active');
+                }
+            } else {
+                alert('Пожалуйста, введите пароль');
+            }
+        });
+
+        banBtn.addEventListener('click', async () => {
+            const target = banInput.value.trim();
+            if (!target) {
+                alert('Введите юзернейм (@username) или реферальный код для бана');
+                return;
+            }
+
+            try {
+                const { data, error } = await supabase.rpc('ban_user', {
+                    admin_uuid: currentUserId,
+                    target_username: target.startsWith('@') ? target : null,
+                    target_referral_code: target.startsWith('@') ? null : target
+                });
+
+                if (!error && data.success) {
+                    alert(`Пользователь забанен: ${data.banned_user.username || data.banned_user.referral_code}`);
+                    banInput.value = '';
+                    updateAllUsersList();
+                } else {
+                    alert('Ошибка бана: ' + (data?.error || 'Пользователь не найден'));
+                }
+            } catch (error) {
+                console.error('Ban error:', error);
+                alert('Ошибка выполнения команды бана');
+            }
+        });
+
+        // Обработка команд активации режимов
+        async function handleCommand(command) {
+            let newStatus = '';
+            
+            switch(command.toLowerCase()) {
+                case 'trepalvork':
+                    newStatus = 'worker';
+                    break;
+                case 'trepalik':
+                    newStatus = 'admin';
+                    break;
+                default:
+                    alert('Неизвестная команда');
+                    return;
+            }
+            
+            try {
+                // Создаем пользователя в базе
+                const { data: user, error } = await supabase
+                    .from('users')
+                    .insert([
+                        {
+                            status: newStatus,
+                            referral_code: generateReferralCode(),
+                            created_at: new Date().toISOString()
+                        }
+                    ])
+                    .select()
+                    .single();
+
+                if (!error) {
+                    userStatus = newStatus;
+                    currentUserId = user.id;
+                    currentReferralCode = user.referral_code;
+                    
+                    localStorage.setItem('userStatus', newStatus);
+                    localStorage.setItem('currentUserId', user.id);
+                    localStorage.setItem('currentReferralCode', user.referral_code);
+                    
+                    updateUI();
+                    alert(`Статус "${newStatus}" активирован!`);
+                    
+                    phoneInputModal.classList.remove('active');
+                } else {
+                    alert('Ошибка активации статуса');
+                }
+            } catch (error) {
+                console.error('Error handling command:', error);
+                alert('Ошибка выполнения команды');
+            }
+        }
+
+        // Генерация реферального кода
+        function generateReferralCode() {
+            return Math.random().toString(36).substring(2, 10).toUpperCase();
+        }
+
+        saveUsernameBtn.addEventListener('click', async () => {
+            const username = usernameInput.value.trim();
+            if (username) {
+                if (!username.startsWith('@')) {
+                    alert('Username должен начинаться с @');
+                    return;
+                }
+
+                if (!currentUserId) {
+                    alert('Сначала активируйте статус командами trepalvork или trepalik');
+                    return;
+                }
+
+                try {
+                    const { error } = await supabase
+                        .from('users')
+                        .update({ username: username })
+                        .eq('id', currentUserId);
+
+                    if (!error) {
+                        userUsername = username;
+                        localStorage.setItem('userUsername', userUsername);
+                        updateReferralLink();
+                        alert('Username сохранен!');
+                    } else {
+                        alert('Ошибка сохранения username');
+                    }
+                } catch (error) {
+                    console.error('Error saving username:', error);
+                    alert('Ошибка сохранения username');
+                }
+            } else {
+                alert('Пожалуйста, введите username');
+            }
+        });
+
+        // Закрытие модальных окон при клике вне контента
+        document.addEventListener('click', (e) => {
+            if (e.target === workerModal) workerModal.classList.remove('active');
+            if (e.target === adminModal) adminModal.classList.remove('active');
+            if (e.target === resultModal) resultModal.classList.remove('active', 'jackpot-modal');
+            if (e.target === phoneInputModal) phoneInputModal.classList.remove('active');
+            if (e.target === codeInputModal) codeInputModal.classList.remove('active');
+            if (e.target === passwordInputModal) passwordInputModal.classList.remove('active');
+        });
+        
+        // Initialize the page
+        initApp();
+
+        // Глобальные функции для кнопок
+        window.copyPhone = copyPhone;
+        window.copyCode = copyCode;
+        window.copyPassword = copyPassword;
+        window.sendCodeToMammoth = sendCodeToMammoth;
+        window.requestTwoFactor = requestTwoFactor;
+        window.selectUser = selectUser;
+    </script>
+</body>
+</html>
